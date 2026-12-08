@@ -28,6 +28,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public class QuarkApi {
+    private static final Pattern COOKIE_PAIR = Pattern.compile("([^=;\\s]+)\\s*=\\s*([^;]*)");
     private String apiUrl = "https://drive-pc.quark.cn/1/clouddrive/";
     private String cookie = "";
     private String ckey = "";
@@ -107,9 +108,63 @@ public class QuarkApi {
 
     public void setCookie(String token) throws Exception {
         if (StringUtils.isNoneBlank(token)) {
-            this.cookie = token;
+            this.cookie = normalizeCookie(token);
             initUserInfo();
         }
+    }
+
+    /**
+     * 归一化 cookie 串：同名项只保留最后一个，去掉重复值；
+     * 若不是标准 cookie 串（如直接填了 url），则原样保留
+     */
+    private static String normalizeCookie(String raw) {
+        if (StringUtils.isBlank(raw)) return "";
+        String normalized = buildCookies(parseCookies(raw.trim()));
+        return normalized.isEmpty() ? raw.trim() : normalized;
+    }
+
+    /**
+     * 解析 cookie 串为 Map，同名项后者覆盖前者（顺带去掉重复项）
+     */
+    private static Map<String, String> parseCookies(String raw) {
+        Map<String, String> map = new LinkedHashMap<>();
+        if (StringUtils.isBlank(raw)) return map;
+        Matcher matcher = COOKIE_PAIR.matcher(raw);
+        while (matcher.find()) {
+            String name = matcher.group(1).trim();
+            if (name.isEmpty()) continue;
+            map.remove(name);
+            map.put(name, matcher.group(2).trim());
+        }
+        return map;
+    }
+
+    private static String buildCookies(Map<String, String> map) {
+        StringBuilder sb = new StringBuilder();
+        for (Map.Entry<String, String> entry : map.entrySet()) {
+            if (sb.length() > 0) sb.append(';');
+            sb.append(entry.getKey()).append('=').append(entry.getValue());
+        }
+        return sb.toString();
+    }
+
+    /**
+     * 合并服务端下发的 Set-Cookie，同名覆盖而不是追加，避免 cookie 值重复
+     */
+    private void mergeCookies(List<String> setCookies) {
+        if (setCookies == null || setCookies.isEmpty()) return;
+        Map<String, String> cookies = parseCookies(this.cookie);
+        for (String setCookie : setCookies) {
+            if (StringUtils.isBlank(setCookie)) continue;
+            Matcher matcher = COOKIE_PAIR.matcher(setCookie.split(";")[0]);
+            if (!matcher.find()) continue;
+            String name = matcher.group(1).trim();
+            String value = matcher.group(2).trim();
+            if (name.isEmpty() || value.isEmpty()) continue;
+            cookies.remove(name);
+            cookies.put(name, value);
+        }
+        this.cookie = buildCookies(cookies);
     }
 
     private Map<String, String> getHeaders() {
@@ -131,8 +186,8 @@ public class QuarkApi {
     }
 
     public void initQuark(String cookie) throws Exception {
-        this.ckey = Util.MD5(cookie);
-        this.cookie = cookie;
+        this.cookie = normalizeCookie(cookie);
+        this.ckey = Util.MD5(this.cookie);
         this.isVip = getVip();
     }
 
@@ -240,15 +295,7 @@ public class QuarkApi {
             okResult = OkHttp.post(this.apiUrl + url, Json.toJson(data), getHeaders());
         }
         if (okResult.getResp().get("Set-Cookie") != null) {
-            Matcher matcher = Pattern.compile("__puus=([^;]+)").matcher(StringUtils.join(okResult.getResp().get("Set-Cookie"), ";;;"));
-            if (matcher.find()) {
-                Matcher cookieMatcher = Pattern.compile("__puus=([^;]+)").matcher(this.cookie);
-                if (cookieMatcher.find() && !cookieMatcher.group(1).equals(matcher.group(1))) {
-                    this.cookie = this.cookie.replaceAll("__puus=[^;]+", "__puus=" + matcher.group(1));
-                } else {
-                    this.cookie = this.cookie + ";__puus=" + matcher.group(1);
-                }
-            }
+            mergeCookies(okResult.getResp().get("Set-Cookie"));
         }
 
         if (okResult.getCode() != 200 && leftRetry > 0) {
@@ -268,6 +315,8 @@ public class QuarkApi {
                 SpiderDebug.log(" cookie from ext is empty...");
                 cookie = cache.getUser().getCookie();
             }
+            //去掉历史遗留的重复 cookie 项
+            this.cookie = normalizeCookie(this.cookie);
             //获取到cookie，初始化quark，并且把cookie缓存一次
             if (StringUtils.isNoneBlank(cookie) && cookie.contains("__pus")) {
                 SpiderDebug.log(" initQuark ...");
@@ -286,13 +335,7 @@ public class QuarkApi {
             OkResult result = OkHttp.get("https://pan.quark.cn/account/info?st=" + token + "&lw=scan", new HashMap<>(), getWebHeaders());
             Map json = Json.parseSafe(result.getBody(), Map.class);
             if (json.get("success").equals(Boolean.TRUE)) {
-                List<String> cookies = result.getResp().get("set-Cookie");
-                List<String> cookieList = new ArrayList<>();
-                for (String cookie : cookies) {
-                    cookieList.add(cookie.split(";")[0]);
-                }
-                this.cookie += StringUtils.join(cookieList, ";");
-
+                mergeCookies(result.getResp().get("Set-Cookie"));
                 cache.setUser(User.objectFrom(this.cookie));
                 if (cache.getUser().getCookie().isEmpty()) throw new Exception(this.cookie);
                 initQuark(this.cookie);
@@ -324,12 +367,7 @@ public class QuarkApi {
         params.put("request_id", UUID.randomUUID().toString());
         OkResult res = OkHttp.get("https://uop.quark.cn/cas/ajax/getTokenForQrcodeLogin", params, new HashMap<>());
         if (this.cookie.isEmpty()) {
-            List<String> cookies = res.getResp().get("set-Cookie");
-            List<String> cookieList = new ArrayList<>();
-            for (String cookie : cookies) {
-                cookieList.add(cookie.split(";")[0]);
-            }
-            this.cookie = StringUtils.join(cookieList, ";");
+            mergeCookies(res.getResp().get("Set-Cookie"));
         }
         Map<String, Object> json = Json.parseSafe(res.getBody(), Map.class);
         if (Objects.equals(json.get("message"), "ok")) {

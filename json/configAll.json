@@ -1,5 +1,5 @@
 {
-  "spider": "../jar/spider.jar;md5;7bd13e3062fbbc468870d93739b53390",
+  "spider": "../jar/spider.jar;md5;172b965f2106a78d42f565978557cde6",
   "sites": [
     {
       "key": "Douban",
