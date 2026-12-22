@@ -10,6 +10,7 @@ import com.github.catvod.utils.Notify;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public class Introduce extends Cloud {
 
@@ -29,6 +30,7 @@ public class Introduce extends Cloud {
         classes.add(new Class("4", "移动"));
         classes.add(new Class("5", "百度"));
         classes.add(new Class("6", "pan123"));
+        classes.add(new Class("7", "状态检测"));
         List<Vod> list = new ArrayList<>();
         String pic = "";
         //网盘 cookie / token 状态汇总，点击逐项在线检测
@@ -97,6 +99,13 @@ public class Introduce extends Cloud {
             String pic3 = "https://androidcatvodspider.netlify.app/wechat.png";
             String name3 = "点击删除";
             vodList.add(new Vod("Pan123Clean", name3, pic3));
+        }
+        if (tid.equals("7")) {
+            //进入即完成各网盘在线检测，直接把结论作为条目名称展示，无需再点进详情
+            String pic = "https://androidcatvodspider.netlify.app/wechat.png";
+            for (Map.Entry<String, String> entry : CloudCookieChecker.probeAllMap().entrySet()) {
+                vodList.add(new Vod("Status_" + entry.getKey(), entry.getValue(), pic));
+            }
         }
         String drive = CloudCookieChecker.driveOf(tid);
         if (drive != null) {

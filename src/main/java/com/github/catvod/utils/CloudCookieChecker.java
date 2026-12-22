@@ -14,10 +14,15 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Base64;
+import java.util.LinkedHashMap;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import javax.crypto.Cipher;
 import javax.crypto.spec.IvParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
@@ -169,6 +174,36 @@ public final class CloudCookieChecker {
             SpiderDebug.log("网盘状态检测失败：" + drive + " " + e);
             return status.name + "：检测失败（" + e.getMessage() + "）";
         }
+    }
+
+    /**
+     * 并行在线探测全部网盘，返回 有序 drive -&gt; 结论；单项超时降级为“无法确认”，不阻塞整体
+     * <p>供 Introduce “状态检测”分类页使用：进入即拿到全部结论，无需逐项点击。
+     */
+    public static Map<String, String> probeAllMap() {
+        List<Status> all = all();
+        Map<String, String> results = new LinkedHashMap<>();
+        ExecutorService service = Executors.newFixedThreadPool(Math.max(1, all.size()), runnable -> {
+            Thread thread = new Thread(runnable, "cloud-cookie-probe");
+            thread.setDaemon(true);
+            return thread;
+        });
+        try {
+            Map<String, Future<String>> futures = new LinkedHashMap<>();
+            for (Status status : all) futures.put(status.drive, service.submit(() -> probe(status.drive)));
+            for (Status status : all) {
+                String text;
+                try {
+                    text = futures.get(status.drive).get(10, TimeUnit.SECONDS);
+                } catch (Exception e) {
+                    text = status.name + "：无法确认（检测超时）";
+                }
+                results.put(status.drive, text);
+            }
+        } finally {
+            service.shutdownNow();
+        }
+        return results;
     }
 
     /**
