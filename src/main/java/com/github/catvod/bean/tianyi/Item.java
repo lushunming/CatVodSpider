@@ -1,5 +1,6 @@
 package com.github.catvod.bean.tianyi;
 
+import com.github.catvod.utils.EpisodeId;
 import com.github.catvod.utils.Util;
 import com.google.gson.JsonObject;
 
@@ -108,7 +109,7 @@ public class Item {
     }
 
     public String getEpisodeUrl(String type_name) {
-        return getDisplayName(type_name) + "$" + getFileId() +  "++" + shareId ;
+        return EpisodeId.displayName(getDisplayName(type_name)) + "$" + EpisodeId.pack(getFileId(), shareId);
     }
 }
 

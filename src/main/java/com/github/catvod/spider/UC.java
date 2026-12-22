@@ -7,6 +7,7 @@ import com.github.catvod.bean.Vod;
 import com.github.catvod.bean.uc.ShareData;
 import com.github.catvod.crawler.Spider;
 import com.github.catvod.crawler.SpiderDebug;
+import com.github.catvod.utils.EpisodeId;
 import org.apache.commons.lang3.StringUtils;
 
 import java.util.ArrayList;
@@ -38,7 +39,7 @@ public class UC extends Spider {
 
     @Override
     public String playerContent(String flag, String id, List<String> vipFlags) throws Exception {
-        String playContent = UCApi.get().playerContent(id.split("\\+\\+"), flag);
+        String playContent = UCApi.get().playerContent(EpisodeId.unpack(id), flag);
         SpiderDebug.log("playContent:" + playContent);
         return playContent;
     }

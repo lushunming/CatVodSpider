@@ -1,5 +1,6 @@
 package com.github.catvod.bean.uc;
 
+import com.github.catvod.utils.EpisodeId;
 import com.github.catvod.utils.Util;
 
 import java.util.Map;
@@ -106,7 +107,7 @@ public class Item {
     }
 
     public String getEpisodeUrl(String type_name) {
-        return getDisplayName(type_name) + "$" + getFileId() + "++" + shareFileToken + "++" + shareId + "++" + shareToken;
+        return EpisodeId.displayName(getDisplayName(type_name)) + "$" + EpisodeId.pack(getFileId(), shareFileToken, shareId, shareToken);
     }
 }
 

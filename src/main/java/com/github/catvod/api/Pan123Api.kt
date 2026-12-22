@@ -7,6 +7,7 @@ import com.github.catvod.bean.Vod.VodPlayBuilder
 import com.github.catvod.bean.pan123.ShareInfo
 import com.github.catvod.crawler.SpiderDebug
 import com.github.catvod.net.OkHttp
+import com.github.catvod.utils.EpisodeId
 import com.github.catvod.utils.Json
 import com.github.catvod.utils.Launcher
 import com.github.catvod.utils.Notify
@@ -363,9 +364,10 @@ object Pan123Api {
             for (item in list) {
 
                 val play = VodPlayBuilder.PlayUrl()
-                play.name = "[${Util.getSize(item.Size.toDouble())}]${item.filename}"
-                play.url =
-                    listOf(item.shareKey, item.fileId, item.S3KeyFlag, item.Size, item.Etag).joinToString("\\+\\+")
+                play.name = EpisodeId.displayName("[${Util.getSize(item.Size.toDouble())}]${item.filename}")
+                play.url = EpisodeId.pack(
+                    item.shareKey, item.fileId.toString(), item.S3KeyFlag, item.Size.toString(), item.Etag
+                )
 
                 playUrls.add(play)
 
@@ -388,7 +390,7 @@ object Pan123Api {
     }
 
     fun playerContent(id: String, flag: String): String {
-        val itemJson = id.split("\\+\\+")
+        val itemJson = EpisodeId.unpack(id)
 
         SpiderDebug.log("播放参数：$itemJson")
         val url = getDownload(

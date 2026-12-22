@@ -79,42 +79,115 @@ public class Cloud extends Spider {
         }
     }
 
+    /**
+     * 初始化各网盘。
+     * <p>
+     * 任何一个网盘初始化失败（cookie 失效、网络异常、配置文件异常等）只跳过该网盘，
+     * 不会向外抛出异常，因此不会影响集成类（继承 Cloud 的聚合/搜索爬虫）自身的初始化。
+     * 同时保证初始化失败的网盘引用一定为 null，避免留下“半初始化”实例导致后续调用出错。
+     * <p>
+     * 为兼容子类的 {@code init(String extend) throws Exception} 覆写，这里保留 throws 声明，但内部不再抛出。
+     */
     @Override
     public void init(String extend) throws Exception {
-        getConfigFileState();
-        JsonObject ext = StringUtils.isAllBlank(extend) ? new JsonObject() : Json.safeObject(extend);
+        try {
+            getConfigFileState();
+        } catch (Throwable e) {
+            SpiderDebug.log("读取网盘配置文件状态失败，按未配置处理：" + e);
+        }
+
+        JsonObject ext = parseExtend(extend);
+
         if (isQuarkInit) {
-            quark = new Quark();
-            quark.init(ext.has("cookie") ? ext.get("cookie").getAsString() : "");
+            try {
+                Quark drive = new Quark();
+                drive.init(getString(ext, "cookie"));
+                quark = drive;
+            } catch (Throwable e) {
+                quark = null;
+                SpiderDebug.log("夸克网盘初始化失败，已跳过：" + e);
+            }
         }
         /* if (isAliInit) {
             ali = new Ali();
             ali.init(ext.has("token") ? ext.get("token").getAsString() : "");
         }*/
-        if (isUCInit&&isUCTokenInit) {
-            uc = new UC();
-            uc.init(ext.has("uccookie") ? ext.get("uccookie").getAsString() : "");
+        if (isUCInit && isUCTokenInit) {
+            try {
+                UC drive = new UC();
+                drive.init(getString(ext, "uccookie"));
+                uc = drive;
+            } catch (Throwable e) {
+                uc = null;
+                SpiderDebug.log("UC 网盘初始化失败，已跳过：" + e);
+            }
         }
         if (isTianYiInit) {
-            tianYi = new TianYi();
-            tianYi.init(ext.has("tianyicookie") ? ext.get("tianyicookie").getAsString() : "");
+            try {
+                TianYi drive = new TianYi();
+                drive.init(getString(ext, "tianyicookie"));
+                tianYi = drive;
+            } catch (Throwable e) {
+                tianYi = null;
+                SpiderDebug.log("天翼网盘初始化失败，已跳过：" + e);
+            }
         }
         if (isYiDongYunInit) {
-            yiDongYun = new YiDongYun();
-            yiDongYun.init("");
+            try {
+                YiDongYun drive = new YiDongYun();
+                drive.init("");
+                yiDongYun = drive;
+            } catch (Throwable e) {
+                yiDongYun = null;
+                SpiderDebug.log("移动云盘初始化失败，已跳过：" + e);
+            }
         }
         if (isBaiDuPanInit) {
-            baiDuPan = new BaiDuPan();
-            baiDuPan.init("");
+            try {
+                BaiDuPan drive = new BaiDuPan();
+                drive.init("");
+                baiDuPan = drive;
+            } catch (Throwable e) {
+                baiDuPan = null;
+                SpiderDebug.log("百度网盘初始化失败，已跳过：" + e);
+            }
         }
         if (isPan123Init) {
-            pan123 = new Pan123();
-            pan123.init("");
+            try {
+                Pan123 drive = new Pan123();
+                drive.init("");
+                pan123 = drive;
+            } catch (Throwable e) {
+                pan123 = null;
+                SpiderDebug.log("123 网盘初始化失败，已跳过：" + e);
+            }
         }
+    }
 
+    /**
+     * 解析扩展配置，异常或非对象格式时按空配置处理，避免影响集成类初始化
+     */
+    private static JsonObject parseExtend(String extend) {
+        if (StringUtils.isAllBlank(extend)) return new JsonObject();
+        try {
+            JsonObject object = Json.safeObject(extend);
+            return object == null ? new JsonObject() : object;
+        } catch (Throwable e) {
+            SpiderDebug.log("扩展配置解析失败，按空配置处理：" + e);
+            return new JsonObject();
+        }
+    }
 
-
-
+    /**
+     * 安全读取扩展配置中的字符串字段，缺失或类型异常时返回空串
+     */
+    private static String getString(JsonObject ext, String key) {
+        if (ext == null || key == null || !ext.has(key)) return "";
+        try {
+            return ext.get(key).isJsonNull() ? "" : ext.get(key).getAsString();
+        } catch (Throwable e) {
+            return "";
+        }
     }
 
     @Override

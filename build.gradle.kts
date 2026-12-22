@@ -108,6 +108,18 @@ tasks.withType<JavaCompile> {
 
 tasks.test {
     useJUnitPlatform()
+    // 把命令行的 -D 开关透传给测试 JVM，否则 Gradle 只把它设在自己的守护进程上，
+    // 测试类上的 @EnabledIfSystemProperty / @TempDir 接缝都读不到，表现为“1 test ignored”
+    listOf(
+        "cloud.cookie.online",
+        "catvod.tv.dir",
+        "test.cookie.quark",
+        "test.cookie.uc",
+        "test.cookie.pan123",
+        "test.cookie.bd",
+        "test.tianyi.username",
+        "test.tianyi.password",
+    ).forEach { key -> System.getProperty(key)?.let { systemProperty(key, it) } }
 }
 
 allprojects {

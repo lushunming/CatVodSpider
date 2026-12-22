@@ -4,6 +4,7 @@ import com.github.catvod.api.*;
 import com.github.catvod.bean.Class;
 import com.github.catvod.bean.Result;
 import com.github.catvod.bean.Vod;
+import com.github.catvod.utils.CloudCookieChecker;
 import com.github.catvod.utils.Notify;
 
 import java.util.ArrayList;
@@ -30,6 +31,8 @@ public class Introduce extends Cloud {
         classes.add(new Class("6", "pan123"));
         List<Vod> list = new ArrayList<>();
         String pic = "";
+        //网盘 cookie / token 状态汇总，点击逐项在线检测
+        list.add(new Vod("CloudStatus", "网盘状态：" + CloudCookieChecker.summary(), pic));
         String name = "UCToken";
         list.add(new Vod("UCToken", name, pic));
         list.add(new Vod("https://pan.quark.cn/s/cb0e3473c3cb", "测试", pic));
@@ -95,6 +98,13 @@ public class Introduce extends Cloud {
             String name3 = "点击删除";
             vodList.add(new Vod("Pan123Clean", name3, pic3));
         }
+        String drive = CloudCookieChecker.driveOf(tid);
+        if (drive != null) {
+            //当前网盘的 cookie / token 状态，点击触发在线检测
+            String statusPic = "https://androidcatvodspider.netlify.app/wechat.png";
+            String statusName = CloudCookieChecker.text(CloudCookieChecker.check(drive)) + "（点击在线检测）";
+            vodList.add(0, new Vod("Status_" + drive, statusName, statusPic));
+        }
         return Result.get().vod(vodList).string();
     }
 
@@ -102,6 +112,15 @@ public class Introduce extends Cloud {
     public String detailContent(List<String> ids) throws Exception {
         String vodId = ids.get(0);
         Vod item = new Vod();
+        //网盘状态检查
+        if (vodId.equals("CloudStatus")) {
+            Notify.show(CloudCookieChecker.probeAll());
+            return Result.string(item);
+        }
+        if (vodId.startsWith("Status_")) {
+            Notify.show(CloudCookieChecker.probe(vodId.substring("Status_".length())));
+            return Result.string(item);
+        }
         //UC Token 扫码
         if (vodId.equals("UCToken")) {
             UCTokenHandler qrCodeHandler = new UCTokenHandler();

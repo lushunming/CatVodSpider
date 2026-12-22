@@ -7,6 +7,7 @@ import com.github.catvod.bean.Vod;
 import com.github.catvod.bean.quark.ShareData;
 import com.github.catvod.crawler.Spider;
 import com.github.catvod.crawler.SpiderDebug;
+import com.github.catvod.utils.EpisodeId;
 import org.apache.commons.lang3.StringUtils;
 
 import java.util.ArrayList;
@@ -37,7 +38,7 @@ public class Quark extends Spider {
 
     @Override
     public String playerContent(String flag, String id, List<String> vipFlags) throws Exception {
-        return QuarkApi.get().playerContent(id.split("\\+\\+"), flag);
+        return QuarkApi.get().playerContent(EpisodeId.unpack(id), flag);
     }
 
     /**
