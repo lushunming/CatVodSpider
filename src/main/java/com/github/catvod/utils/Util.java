@@ -255,7 +255,10 @@ public class Util {
         jDialog.pack();
         jDialog.setLocationRelativeTo(null);
         jDialog.setLocation(Swings.getCenter(jPanel.getWidth(), jPanel.getHeight()));
+        // 置顶：否则 TV-rust 主窗口在前台时弹窗容易被盖在下面，看起来像“点了没反应”
+        jDialog.setAlwaysOnTop(true);
         jDialog.setVisible(true);
+        jDialog.toFront();
         return jDialog;
     }
 

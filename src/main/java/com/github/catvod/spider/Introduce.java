@@ -146,7 +146,8 @@ public class Introduce extends Cloud {
             Notify.show("删除成功");
             return Result.string(item);
         } else if (vodId.equals("QuarkCookie")) {
-            QuarkApi.get().initUserInfo();
+            // 总是弹出设置框（与 UC 一致）；之前调 initUserInfo() 时缓存 cookie 有效就直接返回，点击无反应
+            QuarkApi.get().startFlow();
             return Result.string(item);
         } else if (vodId.equals("QuarkClean")) {
             QuarkApi.get().getCache().deleteOnExit();
@@ -162,8 +163,7 @@ public class Introduce extends Cloud {
             Notify.show("删除成功");
             return Result.string(item);
         } else if (vodId.equals("YiDongCookie")) {
-           /* YunTokenHandler yunTokenHandler=YunTokenHandler.get();
-            yunTokenHandler.startFlow();*/
+            YunTokenHandler.get().startFlow();
             return Result.string(item);
         } else if (vodId.equals("YiDongClean")) {
             YunTokenHandler yunTokenHandler = YunTokenHandler.get();

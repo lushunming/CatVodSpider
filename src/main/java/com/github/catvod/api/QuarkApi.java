@@ -745,8 +745,10 @@ public class QuarkApi {
         }
     }
 
-    private void startFlow() {
-        this.showInput();
+    public void startFlow() {
+        // 无论缓存里是否已有可用 cookie，点击“设置Cookie”都要把设置框弹出来；
+        // 放到 EDT 上创建/显示 Swing 弹窗，避免在 RPC 线程里操作 Swing 偶尔不显示。
+        Init.run(this::showInput);
     }
 
     private void showInput() {
