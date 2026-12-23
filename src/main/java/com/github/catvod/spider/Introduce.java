@@ -114,7 +114,9 @@ public class Introduce extends Cloud {
             String statusName = CloudCookieChecker.text(CloudCookieChecker.check(drive)) + "（点击在线检测）";
             vodList.add(0, new Vod("Status_" + drive, statusName, statusPic));
         }
-        return Result.get().vod(vodList).string();
+        //这些分类都是固定条目（设置入口 / 状态列表），只有一页：
+        //不写 pagecount 时客户端会认为还有下一页，反复请求同一批数据造成“循环加载”。
+        return Result.get().vod(vodList).page().string();
     }
 
     @Override
