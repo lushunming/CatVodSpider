@@ -1,5 +1,5 @@
 {
-  "spider": "../jar/spider.jar;md5;033a0b53c7f3053cb3dff70579f1ead9",
+  "spider": "../jar/spider.jar;md5;1a5668244d17523624199d23e792b754",
   "sites": [
     {
       "key": "Intruduce",
@@ -317,6 +317,17 @@
       "searchable": 1,
       "changeable": 1,
       "ext": {}
+    },
+    {
+      "key": "Guobayu",
+      "name": "锅巴鱼影院",
+      "type": 3,
+      "api": "csp_Guobayu",
+      "searchable": 1,
+      "changeable": 1,
+      "ext": {
+        "site": "https://www.guobayu.com/"
+      }
     }
   ]
 }
